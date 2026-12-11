@@ -127,12 +127,18 @@ The order is placed with the "Nano (XNO)" payment method. Its order transaction 
   `schema` / `available_instruments`. The URLs are on `dhyabi2.github.io`, so they are authority-bound either way.
 * **Missing quote** is a refusal (`no_quote`), where `verify.py` treats "no quote" as the caller's bug.
 * **Quote uniqueness** is checked when a quote is issued, as `make_quote` does; two checkouts quoted at the very
-  same moment for the same total could still get the same amount (no database constraint on open amounts).
+  same moment for the same total could still get the same amount (no database constraint on open amounts). A quote
+  stops being open when it expires or when a block is credited to its checkout.
+* **Displayed totals vs. the quote.** SDK 0.0.10 formats an `XNO` total with 2 decimals (XNO is not an ISO 4217
+  currency, so it falls back to 2), while the quote uses the exact cart total. In the Shopware run below the
+  checkout showed `total: 2` (0.02 XNO) and the quote `amount_raw` was 0.01999 XNO, which is what the order
+  recorded. Agents must pay `amount_raw`, never a total.
 * A quote whose total is unchanged and that has not expired is reused; an expired one is renewed with a new
   `expires_at` on the next read of the checkout.
 * The HTTP client does not follow redirects (the node URL is the shop's own).
 * Uninstall keeps both tables even without "keep user data": dropping the credit table would let a credited block
-  pay again.
+  pay again. Shopware itself deletes the plugin's settings on such an uninstall, so after reinstalling, `pay_to`
+  and the node URL must be set again; until then the handler is not advertised.
 
 ## Tested
 
@@ -142,7 +148,7 @@ What ran, on macOS with PHP 8.5.2, PHPUnit 10.5.67 and `ucp-php-sdk/core` 0.0.10
 php -r "copy('https://getcomposer.org/installer','composer-setup.php');" && php composer-setup.php && rm composer-setup.php
 COMPOSER=composer.unit.json php composer.phar install     # ucp-php-sdk/core 0.0.10 + phpunit only
 php .unit/vendor/bin/phpunit
-# OK (65 tests, 348 assertions)
+# OK (65 tests, 348 assertions) at v0.1.0; OK (66 tests, 350 assertions) after the fix below
 ```
 
 * `NanoBlockVerifierTest`: the cases of the-unowned-rail's `test_nano_handler.py` (T03-T10, Quotes) against the
@@ -167,11 +173,51 @@ php .unit/vendor/bin/phpunit
   replay check) were run against the suite; all but the early replay check are caught. That one is equivalent:
   the store's unique key returns `replay` anyway.
 
-**Not run:** nothing that needs Shopware. The plugin class, migration, DBAL stores, system-config provider,
-request-based checkout id resolver, pay_to save validation and `services.xml` were not installed in a shop, and no
-agent checkout was completed end to end. Their Shopware API calls were checked by reading Shopware's source at
-`v6.5.8.0`, `v6.6.10.0` and `v6.7.0.0` (class names and signatures), not by running them. No real Nano node or
-mainnet block was used.
+The unit suite above was then rerun after the fix below: `OK (66 tests, 350 assertions)`.
+
+### In a real Shopware (2026-12-11)
+
+Shopware **6.7.2.2** (`dockware/dev:6.7.2.2`, PHP 8.3.25, MySQL in the container, port bound to 127.0.0.1 only),
+`shopware/agentic-commerce` **1.5.0** from Packagist with `ucp-php-sdk/core` and `symfony-bundle` **0.0.10**, and this
+plugin as a Composer path package from `custom/plugins/DhyabiNanoUcp`. Every UCP and Admin API call below was a real
+HTTP request to the shop's web server (`http://localhost` inside the container). The Nano node was a fake: a PHP
+script on `127.0.0.1:7076` inside the container answering `blocks_info` from blocks modelled on
+`tests/fixtures/blocks_info_send_confirmed.json`. No real node, no mainnet, no funds.
+
+Setup: `composer require shopware/agentic-commerce:^1.5`, `composer require dhyabi2/shopware-ucp-nano`,
+`plugin:install --activate` for both; `bin/console ucp:setup --sales-channel=Storefront --dev` and
+`SWAG_AGENTIC_COMMERCE_UCP_PROFILE_FETCHING_DEVELOPMENT_MODE=1`; a currency `XNO` (factor 0.001, 6 decimals) made
+the Storefront channel's and its domain's currency; "Nano (XNO)" assigned to the channel; an agent profile served
+by the shop, listing `io.github.dhyabi2.nano` and the UCP shopping capabilities at `2026-08-25`; requests sent
+with a `UCP-Agent` header and an `Idempotency-Key`, unsigned (signature policy `log`).
+
+| Step | Result |
+| :--- | :--- |
+| Install + activate | Migration ran (`dhyabi_nano_credit` with `PRIMARY KEY (block_hash)`, `dhyabi_nano_quote`); payment method `0f6f2b0a...2e71`, `payment_dhyabi_nano_xno`, `DefaultPayment`, active; the handler, augmenter and contributor carry their `ucp_sdk.*` tags in the container. |
+| Bad `pay_to` saved via `POST /api/_action/system-config/batch` | **HTTP 400** `DHYABI_NANO_UCP__INVALID_PAY_TO`; nothing stored. A valid one: 204. |
+| `/.well-known/ucp` before configuration | `io.github.dhyabi2.nano` absent (contributor). |
+| `/.well-known/ucp` after configuration | `payment_handlers["io.github.dhyabi2.nano"]`: spec, `config_schema`, `instrument_schemas` on `dhyabi2.github.io`; config `nano:mainnet`, `pay_to`, `confirmed`, 900. No node URL. |
+| `POST /ucp/v1/checkout-sessions`, then `GET` | 201 / 200, currency `XNO`, `"io.github.dhyabi2.nano": {..., "quote_id": <checkout id>, "amount_raw": "19990000000000000000000000000", "amount_xno": "0.01999", "expires_at": now+900 s}`; row in `dhyabi_nano_quote`. |
+| `.../complete` with a confirmed send of exactly `amount_raw` to `pay_to` | 200 `completed`, order 10000, `amount_total` 0.01999 XNO, transaction payment method "Nano (XNO)", state `open`; the fake node got one `blocks_info` (`json_block`, `source` "true"); one row in `dhyabi_nano_credit`. |
+| Same block hash on another checkout | Refused: `payment_failed` "Nano block was already used for another checkout."; no order, no credit. (Before the fix below this came back as `wrong_amount`.) |
+| Block 1 raw short | Refused: "Nano block amount does not match the quote exactly." |
+| Unconfirmed block / block unknown to the node | Refused: "Nano block is not confirmed yet; retry." |
+| Send to another account | Refused: "Nano block does not pay this business's account." |
+| Then a valid block on that checkout | 200 `completed`, order 10001, second credit row. |
+| Deactivate / activate | Payment method inactive / active; handler gone from / back in `/.well-known/ucp`. |
+| Uninstall (no keep data) / install --activate | Payment method inactive, both tables and the 2 credits kept; Shopware removed the plugin's settings, so the handler stayed out of the profile until `pay_to` was set again. After that, the first block reused on a new checkout was still refused as a replay. |
+
+Shopware answers every refusal with severity `recoverable` (see "Limits"). The shop's log showed no error from the
+plugin other than the intended `InvalidPayToException`.
+
+**Bug found and fixed in that run** (commit "Close a quote once its checkout is paid"): a paid quote counted as open
+until it expired, so the next checkout with the same total was quoted 1 raw higher, and a reused block was refused
+as `wrong_amount` instead of `replay`. Covered by `testPaidQuoteNoLongerBlocksItsAmountSoReuseIsAReplay`.
+
+**Still not run:** Shopware 6.5 and 6.6 (only 6.7.2.2); the MCP transport (`update_checkout` / `complete_checkout`
+through `/ucp/mcp`), only REST; a Nano instrument on Update Checkout; signed requests (`strict` signature policy);
+the Administration settings page in a browser (the config was saved through the same Admin API endpoint it uses);
+a real Nano node and a real mainnet block.
 
 ## License
 
