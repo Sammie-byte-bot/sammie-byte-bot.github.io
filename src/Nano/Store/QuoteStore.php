@@ -14,8 +14,9 @@ interface QuoteStore
     public function save(Quote $quote): void;
 
     /**
-     * Amounts of quotes still open at `$now` (not past `expires_at` plus the grace period), other than the
-     * quote of `$exceptCheckoutId`.
+     * Amounts of quotes still open at `$now`, other than the quote of `$exceptCheckoutId`. A quote is open while it
+     * is not past `expires_at` plus the grace period and no block has been credited to its checkout: a paid quote
+     * is closed and must not push later quotes off their amount.
      *
      * @return list<string>
      */

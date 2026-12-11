@@ -20,6 +20,7 @@ use DhyabiNanoUcp\Ucp\RpcClientFactory;
 use DhyabiNanoUcp\Ucp\XnoCurrencyConverter;
 use PHPUnit\Framework\TestCase;
 use Ucp\Sdk\Enum\CheckoutStatus;
+use Ucp\Sdk\Exception\ValidationException;
 use Ucp\Sdk\Model\Checkout\Checkout;
 use Ucp\Sdk\Model\Checkout\PaymentInstrument;
 use Ucp\Sdk\Model\Common\Money;
@@ -136,6 +137,66 @@ final class QuoteAndProfileTest extends TestCase
         $b = $augmenter->augment(self::checkout('chk_b', 0.003), $context)->toArray()['io.github.dhyabi2.nano']['amount_raw'];
         self::assertSame('3000000000000000000000000000', $a);
         self::assertSame('3000000000000000000000000001', $b);
+    }
+
+    /**
+     * Found in the Shopware run: a paid quote stayed "open" for its TTL, so the next checkout with the same total
+     * was quoted 1 raw higher and a reused block was refused as `wrong_amount` instead of `replay`.
+     */
+    public function testPaidQuoteNoLongerBlocksItsAmountSoReuseIsAReplay(): void
+    {
+        $credits = new InMemoryCreditStore();
+        $this->quotes = new InMemoryQuoteStore($credits);
+        $context = new RequestContext('shop.example');
+        $this->augmenter()->augment(self::checkout('chk_a', 0.003), $context);
+        $node = new FakeNode(Fixtures::load('blocks_info_send_confirmed.json'));
+        $handler = $this->handlerFor('chk_a', $credits, $node);
+        $handler->prepareInstrument(self::nanoInstrument(), $context);
+
+        $b = $this->augmenter()->augment(self::checkout('chk_b', 0.003), $context)->toArray()['io.github.dhyabi2.nano'];
+        self::assertSame('3000000000000000000000000000', $b['amount_raw'], 'a paid quote is closed');
+
+        try {
+            $this->handlerFor('chk_b', $credits, $node)->prepareInstrument(self::nanoInstrument(), $context);
+            self::fail('a block credited to chk_a paid chk_b');
+        } catch (ValidationException $exception) {
+            self::assertSame(['reason:replay', 'severity:unrecoverable'], $exception->getViolations());
+        }
+    }
+
+    private static function nanoInstrument(): PaymentInstrument
+    {
+        return new PaymentInstrument('nano_block', NanoPaymentHandler::ID, ['type' => 'nano_send_block', 'block_hash' => Fixtures::hash()]);
+    }
+
+    private function handlerFor(string $checkoutId, InMemoryCreditStore $credits, NanoRpcClient $node): NanoPaymentHandler
+    {
+        return new NanoPaymentHandler(
+            '0f6f2b0ac7a54c3c9d6c1e5b8a4d2e71',
+            $this->configProvider(),
+            new class($checkoutId) implements CheckoutIdResolver {
+                public function __construct(private readonly string $checkoutId)
+                {
+                }
+
+                public function resolve(RequestContext $context): ?string
+                {
+                    return $this->checkoutId;
+                }
+            },
+            $this->quotes,
+            $credits,
+            new class($node) extends RpcClientFactory {
+                public function __construct(private readonly NanoRpcClient $node)
+                {
+                }
+
+                public function create(string $nodeUrl): NanoRpcClient
+                {
+                    return $this->node;
+                }
+            },
+        );
     }
 
     public function testQuotedCheckoutIsPaidEndToEnd(): void

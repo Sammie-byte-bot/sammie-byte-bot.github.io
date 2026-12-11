@@ -51,7 +51,9 @@ final class DbalQuoteStore implements QuoteStore
     public function openAmounts(int $now, string $exceptCheckoutId): array
     {
         return array_map('strval', $this->connection->fetchFirstColumn(
-            'SELECT `amount_raw` FROM `dhyabi_nano_quote` WHERE `expires_ts` + :grace >= :now AND `checkout_id` <> :id',
+            'SELECT q.`amount_raw` FROM `dhyabi_nano_quote` q
+             WHERE q.`expires_ts` + :grace >= :now AND q.`checkout_id` <> :id
+               AND NOT EXISTS (SELECT 1 FROM `dhyabi_nano_credit` c WHERE c.`checkout_id` = q.`checkout_id`)',
             ['grace' => NanoBlockVerifier::EXPIRY_GRACE_SECONDS, 'now' => $now, 'id' => $exceptCheckoutId],
         ));
     }

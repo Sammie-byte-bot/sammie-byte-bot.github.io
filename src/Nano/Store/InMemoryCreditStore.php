@@ -26,6 +26,17 @@ final class InMemoryCreditStore implements CreditStore
         return true;
     }
 
+    public function isCheckoutCredited(string $checkoutId): bool
+    {
+        foreach ($this->rows as $row) {
+            if ($row->checkoutId === $checkoutId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function count(): int
     {
         return \count($this->rows);
