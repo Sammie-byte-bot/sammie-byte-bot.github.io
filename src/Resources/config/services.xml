@@ -1,0 +1,58 @@
+<?xml version="1.0" ?>
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="DhyabiNanoUcp\Nano\SystemClock"/>
+
+        <service id="DhyabiNanoUcp\Shopware\SystemConfigNanoConfigProvider">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+        </service>
+
+        <service id="DhyabiNanoUcp\Shopware\DbalCreditStore">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
+        <service id="DhyabiNanoUcp\Shopware\DbalQuoteStore">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
+        <service id="DhyabiNanoUcp\Shopware\RequestStackCheckoutIdResolver">
+            <argument type="service" id="request_stack"/>
+        </service>
+
+        <service id="DhyabiNanoUcp\Ucp\RpcClientFactory"/>
+
+        <service id="DhyabiNanoUcp\Ucp\XnoCurrencyConverter"/>
+
+        <!-- Listed in /.well-known/ucp payment_handlers and used at completion through prepareInstrument(). -->
+        <service id="DhyabiNanoUcp\Ucp\NanoPaymentHandler">
+            <argument>0f6f2b0ac7a54c3c9d6c1e5b8a4d2e71</argument>
+            <argument type="service" id="DhyabiNanoUcp\Shopware\SystemConfigNanoConfigProvider"/>
+            <argument type="service" id="DhyabiNanoUcp\Shopware\RequestStackCheckoutIdResolver"/>
+            <argument type="service" id="DhyabiNanoUcp\Shopware\DbalQuoteStore"/>
+            <argument type="service" id="DhyabiNanoUcp\Shopware\DbalCreditStore"/>
+            <argument type="service" id="DhyabiNanoUcp\Ucp\RpcClientFactory"/>
+            <tag name="ucp_sdk.payment_handler"/>
+        </service>
+
+        <!-- Issues the per-checkout quote and publishes it on the checkout response. -->
+        <service id="DhyabiNanoUcp\Ucp\NanoQuoteAugmenter">
+            <argument type="service" id="DhyabiNanoUcp\Shopware\SystemConfigNanoConfigProvider"/>
+            <argument type="service" id="DhyabiNanoUcp\Shopware\DbalQuoteStore"/>
+            <argument type="service" id="DhyabiNanoUcp\Ucp\XnoCurrencyConverter"/>
+            <argument type="service" id="DhyabiNanoUcp\Nano\SystemClock"/>
+            <tag name="ucp_sdk.checkout_response_augmenter"/>
+        </service>
+
+        <!-- Keeps the handler out of the profile until pay_to and the node URL are configured. -->
+        <service id="DhyabiNanoUcp\Ucp\NanoProfileContributor">
+            <argument type="service" id="DhyabiNanoUcp\Shopware\SystemConfigNanoConfigProvider"/>
+            <tag name="ucp_sdk.profile_contributor"/>
+        </service>
+
+        <service id="DhyabiNanoUcp\Shopware\PayToValidationSubscriber">
+            <tag name="kernel.event_subscriber"/>
+        </service>
+    </services>
+</container>

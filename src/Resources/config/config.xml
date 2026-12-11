@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/System/SystemConfig/Schema/config.xsd">
+    <card>
+        <title>Nano (XNO) UCP payment handler</title>
+        <title lang="de-DE">Nano (XNO) UCP-Zahlungshandler</title>
+
+        <input-field type="text">
+            <name>payTo</name>
+            <label>Receiving account (pay_to)</label>
+            <label lang="de-DE">Empfangskonto (pay_to)</label>
+            <placeholder>nano_...</placeholder>
+            <helpText>Your own nano_ account. Only the address: its key never belongs in the shop. The checksum is checked on save.</helpText>
+            <helpText lang="de-DE">Ihr eigenes nano_-Konto. Nur die Adresse, niemals den Schlüssel. Die Prüfsumme wird beim Speichern geprüft.</helpText>
+        </input-field>
+
+        <input-field type="url">
+            <name>nodeRpcUrl</name>
+            <label>Node RPC URL</label>
+            <label lang="de-DE">Node-RPC-URL</label>
+            <placeholder>http://127.0.0.1:7076</placeholder>
+            <helpText>A Nano node you trust (your own). Used to read blocks only; it is never advertised to agents.</helpText>
+            <helpText lang="de-DE">Ein Nano-Node, dem Sie vertrauen (Ihr eigener). Nur zum Lesen von Blöcken; wird Agenten nie angezeigt.</helpText>
+        </input-field>
+
+        <input-field type="single-select">
+            <name>minConfirmation</name>
+            <label>Minimum confirmation</label>
+            <label lang="de-DE">Mindestbestätigung</label>
+            <defaultValue>confirmed</defaultValue>
+            <options>
+                <option>
+                    <id>confirmed</id>
+                    <name>confirmed (cemented)</name>
+                    <name lang="de-DE">confirmed (bestätigt)</name>
+                </option>
+            </options>
+        </input-field>
+
+        <input-field type="int">
+            <name>quoteTtlSeconds</name>
+            <label>Quote validity (seconds)</label>
+            <label lang="de-DE">Gültigkeit des Angebots (Sekunden)</label>
+            <defaultValue>900</defaultValue>
+            <min>60</min>
+            <max>86400</max>
+        </input-field>
+    </card>
+</config>

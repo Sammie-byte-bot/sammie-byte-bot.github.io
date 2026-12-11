@@ -1,0 +1,7 @@
+/vendor/
+/.unit/
+/composer.phar
+/composer.lock
+/composer.unit.lock
+/.phpunit.cache/
+/.phpunit.result.cache
