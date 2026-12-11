@@ -1,7 +1,6 @@
 {
     "name": "dhyabi2/shopware-ucp-nano",
     "description": "Registers the io.github.dhyabi2.nano UCP payment handler (pay by one confirmed Nano/XNO send block) with Shopware's Agentic Commerce plugin",
-    "version": "0.1.0",
     "type": "shopware-platform-plugin",
     "license": "MIT",
     "authors": [
