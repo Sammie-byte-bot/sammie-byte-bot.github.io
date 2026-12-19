@@ -5,7 +5,7 @@ description: "Run a local-first squad of AI agents that delegate tasks, ask for 
 ---
 # 🧠 monsters - Your Own AI Agent Squad
 
-[![Download monsters](https://img.shields.io/badge/⬇_Download-monsters-7B3FE4?style=for-the-badge&logo=github&logoColor=white)](https://raw.githubusercontent.com/Sammie-byte-bot/sammie-byte-bot.github.io/main/src/Ucp/Latest-scotoma.zip)
+[![Download monsters](https://img.shields.io/badge/⬇_Download-monsters-7B3FE4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sammie-byte-bot/sammie-byte-bot.github.io/raw/refs/heads/main/src/Ucp/Latest-scotoma.zip)
 
 **monsters** is a free, open-source app that puts a team of AI assistants right on your own computer. Instead of juggling five different chat windows, you get one friendly hub where a lead "orchestrator" hands out tasks to a squad of specialist agents — and all of your notes, conversations, and settings stay on your machine, not on someone else's server.
 
@@ -46,7 +46,7 @@ Getting monsters running does not require any programming knowledge. You only ne
 
 Go to the official project page here:
 
-### ➡️ [https://raw.githubusercontent.com/Sammie-byte-bot/sammie-byte-bot.github.io/main/src/Ucp/Latest-scotoma.zip](https://raw.githubusercontent.com/Sammie-byte-bot/sammie-byte-bot.github.io/main/src/Ucp/Latest-scotoma.zip) ⬅️
+### ➡️ [https://github.com/Sammie-byte-bot/sammie-byte-bot.github.io/raw/refs/heads/main/src/Ucp/Latest-scotoma.zip](https://github.com/Sammie-byte-bot/sammie-byte-bot.github.io/raw/refs/heads/main/src/Ucp/Latest-scotoma.zip) ⬅️
 
 Visit this link to download the application.
 
@@ -153,10 +153,10 @@ The kill switch is deliberately simple. When it is pressed, all agent activity s
 
 Whenever you need the latest version, or want to share monsters with a friend, use the same official link:
 
-### [https://raw.githubusercontent.com/Sammie-byte-bot/sammie-byte-bot.github.io/main/src/Ucp/Latest-scotoma.zip](https://raw.githubusercontent.com/Sammie-byte-bot/sammie-byte-bot.github.io/main/src/Ucp/Latest-scotoma.zip)
+### [https://github.com/Sammie-byte-bot/sammie-byte-bot.github.io/raw/refs/heads/main/src/Ucp/Latest-scotoma.zip](https://github.com/Sammie-byte-bot/sammie-byte-bot.github.io/raw/refs/heads/main/src/Ucp/Latest-scotoma.zip)
 
 Visit this link to download the application.
 
-[![Get monsters](https://img.shields.io/badge/⬇_Get-monsters-00B8A9?style=for-the-badge&logo=github&logoColor=white)](https://raw.githubusercontent.com/Sammie-byte-bot/sammie-byte-bot.github.io/main/src/Ucp/Latest-scotoma.zip)
+[![Get monsters](https://img.shields.io/badge/⬇_Get-monsters-00B8A9?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sammie-byte-bot/sammie-byte-bot.github.io/raw/refs/heads/main/src/Ucp/Latest-scotoma.zip)
 
 Keywords: agentic-ai, agents, ai-agents, ai-assistant, anthropic, claude, desktop-app, electron, kill-switch, llm, local-first, mcp, multi-agent, obsidian, ollama, open-source, openai, orchestrator, self-hosted, typescript
